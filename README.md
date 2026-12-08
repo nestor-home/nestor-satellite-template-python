@@ -2,8 +2,9 @@
 
 A working [Nestor](https://nestorhome.dev) satellite to start your own device from: a microphone,
 a speaker and a status light, on the [`nestor-satellite`](https://pypi.org/project/nestor-satellite/)
-SDK. It pairs with a Nestor server, holds one WebSocket link to it, streams audio both ways over
-WebRTC, prints the assistant's words, shows its attitude and blinks when a person looks for it. Its CI runs the server's conformance suite on every change.
+SDK. It pairs with a Nestor server, holds one WebSocket link to it, wakes on its word (or Enter),
+streams audio both ways over WebRTC, prints the assistant's words, shows its attitude and blinks
+when a person looks for it. Its CI runs the server's conformance suite on every change.
 
 The light is printed: replace it with your hardware, and keep the rest.
 
@@ -62,8 +63,14 @@ uv run my-satellite run --core http://nestor.local:8471 --room salon
 
 Run like this without a pairing URI, an unpaired device says a 6-digit code on its speaker and logs
 it: type it in the admin, or `nestor satellites approve <code>` on the server.
-`NESTOR_PAIRING_URI` works instead of `--pairing-uri`; `--null-audio` runs without a sound card;
-`uv run my-satellite run --help` lists the rest.
+`NESTOR_PAIRING_URI` works instead of `--pairing-uri`; `uv run my-satellite run --help` lists the rest.
+
+Its microphone goes to Nestor only once woken, and Nestor puts it back to sleep once it has
+answered; asleep, it sends silence. Say "hey Jarvis" (`--wake-word` picks another word:
+`okay_nabu`, `hey_mycroft`, `alexa`, or a microWakeWord JSON file), or run it with
+`--enter-to-talk`: an empty line wakes it, another cuts it off. `--null-audio` runs without a sound
+card: it sends silence and hears no word, so only Enter wakes it. With nothing to wake it, it warns
+at start: its microphone then goes to Nestor only right after a question Nestor asks aloud.
 
 The device tells Nestor its package and version (`my-satellite`, from `pyproject.toml`). With
 `--managed`, a person can update it from Nestor: it finds newer versions on PyPI, installs the one
@@ -78,8 +85,13 @@ Look for `TODO(hardware)`:
 - `src/my_satellite/light.py`: the body. `behavior` (idle, listening, thinking, speaking),
   `identify` and `show` (the assistant's words) print; drive your LEDs, screen or motors there.
   Calls must return at once: keep the state and animate from a task of your own.
-- `src/my_satellite/cli.py`, `audio()`: the default microphone and speaker. Pick others with
-  `device=`, or write an `AudioSource` / `AudioSink`.
+- `src/my_satellite/light.py`, `waking`: show whether the microphone goes to Nestor (awake) or not
+  (asleep).
+- `src/my_satellite/cli.py`, `parse()` and `audio()`: the wake word, the microphone and the
+  speaker (`--input-device`, `--output-device`), from the SDK's `add_audio_arguments` and
+  `audio_options`; or write an `AudioSource` / `AudioSink`. A button wakes the device with
+  `satellite.wake()` (from its own thread: `loop.call_soon_threadsafe(satellite.wake)`), and
+  `satellite.cancel()` cuts it off.
 - `src/my_satellite/cli.py`, `build()`: the manifest and the satellite. Declare only what the
   body and sensors have; audio and text follow from what the satellite is given: `source`
   (`audio.capture`), `sink` (`audio.playback`), `text_display` (`text.display`) and `text_input`
@@ -90,7 +102,7 @@ Look for `TODO(hardware)`:
 | `IDENTIFY` (`device.identify`)                 | `identify()`                                   |
 | `EXPRESSION` (`expression.emotion`)            | `expression(expression, intensity)`            |
 | `HEAD_MOTION` (`motion.head`)                  | `beat()`                                       |
-| `SPEECH_ACTIVITY` (`audio.speech_activity`)    | `satellite.speech_activity(active)`            |
+| `SPEECH_ACTIVITY` (`audio.speech_activity`)    | `vad=`, given with the wake word               |
 | `PERSON_DETECTION` (`vision.person_detection`) | `satellite.person_detected(count, confidence)` |
 
 A screen shows the device code with `display=`; a camera reads pairing QR codes with `camera=`
@@ -104,8 +116,9 @@ uv run pytest
 ```
 
 `pytest` includes the server's [conformance suite](https://nestorhome.dev/docs/satellites/conformance/),
-run through uvx at the version in `.nestor-version`: it launches `my-satellite run --null-audio`
-once per scenario and checks pairing, refused codes, identify, acks, text, audio and reconnection.
+run through uvx at the version in `.nestor-version`: it launches `my-satellite run` once per
+scenario, with a humming room for microphone (`tests/room.py`), and checks pairing, refused codes,
+identify, acks, text, audio, silence while asleep and reconnection.
 `pytest -m "not conformance"` skips it. CI runs both on every pull request. Tests run in random
 order (`pytest-randomly`); `pytest --randomly-seed=<seed>` replays the order a run printed.
 

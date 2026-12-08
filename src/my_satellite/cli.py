@@ -1,7 +1,11 @@
 """`my-satellite run`: this device as a satellite of a Nestor server.
 
     my-satellite run --room salon --pairing-uri "nestor+http://nestor.local:8471/?code=K7QF2M9X"
-    my-satellite run --core http://nestor.local:8471 --room salon
+    my-satellite run --core http://nestor.local:8471 --room salon --enter-to-talk
+
+Its microphone goes to Nestor only once woken: by its word (`--wake-word`, hey_jarvis by default),
+or by Enter with `--enter-to-talk` (an empty line wakes it, another cuts it off). Nestor puts it
+back to sleep once it has answered.
 
 The first run pairs: with the pairing URI or enrollment code it is given (flags, or
 `NESTOR_PAIRING_URI` / `NESTOR_PAIRING_CODE`), else it says a device code on its speaker and logs
@@ -17,11 +21,11 @@ import re
 import socket
 import sys
 from collections.abc import Sequence
+from typing import Any
 
 from nestor_satellite import (
     IDENTIFY,
     AudioSink,
-    AudioSource,
     Capability,
     Device,
     InvalidEnrollment,
@@ -32,6 +36,7 @@ from nestor_satellite import (
     Software,
     TokenStore,
 )
+from nestor_satellite.cli import add_audio_arguments, audio_options, serve
 
 from my_satellite.light import Light
 
@@ -59,7 +64,12 @@ def parse(argv: Sequence[str] | None = None) -> argparse.Namespace:
     run.add_argument("--id", default=default_id(), help="this device's id (default: the host name)")
     run.add_argument("--token-file", help=f"where the token is kept (default: ~/.config/{NAME}/<id>.json)")
     run.add_argument("--lang", help="the language it speaks to people, en or fr (default: the environment's)")
-    run.add_argument("--null-audio", action="store_true", help="no sound card: send silence, drop the core's voice")
+    # TODO(hardware): the word that wakes your device. From the SDK: `--wake-word`, `--wake-threshold`,
+    # `--enter-to-talk`, `--input-device`, `--output-device`.
+    add_audio_arguments(run, wake_word="hey_jarvis")
+    run.add_argument(
+        "--null-audio", action="store_true", help="no sound card: send silence, drop the core's voice (no wake word)"
+    )
     run.add_argument(
         "--managed", action="store_true", help="a person can update it from Nestor (from PyPI, into this environment)"
     )
@@ -73,7 +83,6 @@ def build(args: argparse.Namespace) -> Satellite:
     # (`source`), the speaker (`sink`), and `text_display` for the assistant's words. The manifest
     # names this package, the software Nestor shows and updates.
     manifest = Manifest(Device(args.id, MODEL, args.room), (Capability(IDENTIFY),), software=Software.of(NAME))
-    source, sink = audio(args.null_audio)
     light = Light()
     updater = None
     if args.managed:
@@ -86,12 +95,11 @@ def build(args: argparse.Namespace) -> Satellite:
         manifest,
         tokens=TokenStore(args.token_file or f"~/.config/{NAME}/{args.id}.json"),
         body=light,
-        source=source,
-        sink=sink,
         text_display=light.show,
         enrollment=args.pairing_uri or args.pairing_code,
         locale=args.lang,
         updater=updater,
+        **audio(args),
     )
 
 
@@ -102,15 +110,13 @@ class Discard(AudioSink):
         return None
 
 
-def audio(null: bool) -> tuple[AudioSource, AudioSink]:
-    if null:
-        return SilenceSource(), Discard()
-    # TODO(hardware): the machine's default microphone and speaker, through PortAudio. Pass
-    # `device=` to pick others, or write an AudioSource / AudioSink of your own (20 ms of 16-bit
-    # mono PCM per read).
-    from nestor_satellite.devices import Microphone, Speaker
-
-    return Microphone(), Speaker()
+def audio(args: argparse.Namespace) -> dict[str, Any]:
+    """The microphone (`source`), the speaker (`sink`) and what wakes the device (`wake_word`, `vad`)."""
+    if args.null_audio:
+        return {"source": SilenceSource(), "sink": Discard()}
+    # TODO(hardware): the machine's microphone and speaker, through PortAudio, and the wake word heard
+    # on them. Or write an AudioSource / AudioSink of your own (20 ms of 16-bit mono PCM per read).
+    return audio_options(args)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -118,10 +124,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(message)s")
     try:
         satellite = build(args)
-    except (InvalidEnrollment, ValueError) as error:
+    except (InvalidEnrollment, ValueError, RuntimeError) as error:  # RuntimeError: a missing extra
         sys.exit(f"{NAME}: {error}")
+    if (args.null_audio or not args.wake_word) and not args.enter_to_talk:
+        logging.getLogger(NAME).warning("%s", satellite.messages("no-trigger"))
     with contextlib.suppress(KeyboardInterrupt):
         try:
-            asyncio.run(satellite.run())
+            asyncio.run(serve(satellite, talking=args.enter_to_talk))
         except PairingFailed:
             sys.exit(1)  # already said why, in the log

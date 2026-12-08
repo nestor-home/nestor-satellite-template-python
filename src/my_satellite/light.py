@@ -8,7 +8,7 @@ Calls come from the network loop and must return at once: keep the state here an
 hardware from a task or thread of your own.
 """
 
-from nestor_satellite import Behavior, Body
+from nestor_satellite import Behavior, Body, Waking
 
 
 class Light(Body):
@@ -25,6 +25,10 @@ class Light(Body):
         # TODO(hardware): the assistant's words, one message each (`final` on the last of a turn).
         # Without a screen, drop `text_display=` in cli.py: the device then only speaks.
         print(f"nestor: {text}", flush=True)
+
+    def waking(self, state: Waking) -> None:
+        # TODO(hardware): show that the microphone goes to Nestor (awake), or that it does not (asleep).
+        print(f"light: {state.value}", flush=True)
 
     def connected(self, up: bool) -> None:
         # TODO(hardware): a dim light when the link to the core is down, for instance.
