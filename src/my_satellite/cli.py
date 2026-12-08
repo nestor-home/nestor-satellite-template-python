@@ -12,7 +12,6 @@ reconnect with it.
 import argparse
 import asyncio
 import contextlib
-import dataclasses
 import logging
 import re
 import socket
@@ -23,6 +22,7 @@ from nestor_satellite import (
     IDENTIFY,
     AudioSink,
     AudioSource,
+    Capability,
     Device,
     InvalidEnrollment,
     Manifest,
@@ -72,8 +72,7 @@ def build(args: argparse.Namespace) -> Satellite:
     # the device really has. Audio and text follow from what the satellite is given: the microphone
     # (`source`), the speaker (`sink`), and `text_display` for the assistant's words. The manifest
     # names this package, the software Nestor shows and updates.
-    manifest = Manifest.of(Device(args.id, MODEL, args.room), IDENTIFY)
-    manifest = dataclasses.replace(manifest, software=Software.of(NAME))
+    manifest = Manifest(Device(args.id, MODEL, args.room), (Capability(IDENTIFY),), software=Software.of(NAME))
     source, sink = audio(args.null_audio)
     light = Light()
     updater = None
