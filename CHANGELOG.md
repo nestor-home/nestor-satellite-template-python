@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/nestor-home/nestor-satellite-template-python/compare/v0.2.1...v0.2.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update dependency nestor-satellite to &gt;=0.8,&lt;0.9 ([#61](https://github.com/nestor-home/nestor-satellite-template-python/issues/61)) ([8b5b641](https://github.com/nestor-home/nestor-satellite-template-python/commit/8b5b6415b9a8e5b5853f776ffa9a9efa5a1f8d0e))
+
 ## [0.2.1](https://github.com/nestor-home/nestor-satellite-template-python/compare/v0.2.0...v0.2.1) (2026-11-17)
 
 
