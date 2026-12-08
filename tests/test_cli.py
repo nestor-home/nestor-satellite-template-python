@@ -26,7 +26,7 @@ def test_it_declares_the_light_and_pairs_by_saying_its_code_on_the_speaker() -> 
     assert PairingMethod.SPEECH in satellite.manifest.pairing_methods
 
 
-def test_without_a_server_address_it_says_what_is_missing(capsys: pytest.CaptureFixture[str]) -> None:
+def test_without_a_server_address_it_says_what_is_missing() -> None:
     with pytest.raises(SystemExit) as stopped:
         main(["run", "--room", "salon", "--null-audio"])
     assert str(stopped.value.code).startswith("my-satellite: ")
