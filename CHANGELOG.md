@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/nestor-home/nestor-satellite-template-python/compare/v0.2.2...v0.3.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* wake on a word or Enter before sending the microphone ([#63](https://github.com/nestor-home/nestor-satellite-template-python/issues/63))
+
+### Features
+
+* wake on a word or Enter before sending the microphone ([#63](https://github.com/nestor-home/nestor-satellite-template-python/issues/63)) ([e59e989](https://github.com/nestor-home/nestor-satellite-template-python/commit/e59e989496a23a96cff95b88294c878919b98447))
+
+
+### Bug Fixes
+
+* **deps:** update dependency nestor-satellite to &gt;=0.9,&lt;0.10 ([#65](https://github.com/nestor-home/nestor-satellite-template-python/issues/65)) ([33f7f24](https://github.com/nestor-home/nestor-satellite-template-python/commit/33f7f24696a3fef593c835b7390a921a76e45be5))
+
 ## [0.2.2](https://github.com/nestor-home/nestor-satellite-template-python/compare/v0.2.1...v0.2.2) (2026-12-08)
 
 
