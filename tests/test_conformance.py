@@ -3,7 +3,8 @@
 The published server's `nestor satellites conformance`, run through uvx at the version in
 `.nestor-version`, launches `my-satellite run` once per scenario: pairing with a device code and an
 enrollment code, refused codes, rate limits, identify, acks, text, audio both ways, silence while
-asleep, and reconnection. Raise `.nestor-version` to check against a newer server.
+asleep, the household's wake word, the core's ICE servers, and reconnection. Raise `.nestor-version`
+to check against a newer server.
 
 CI machines have no sound card: the satellite runs with its microphone replaced by a humming room
 and its speaker by a recording, through the SDK's `nestor_satellite.devices`.
@@ -44,6 +45,9 @@ def test_the_satellite_passes_the_servers_conformance_suite() -> None:
         "PASS  sends only silence before it is woken (W1)",
         "PASS  ignores intent.listen when it has not just played the core's voice (W5)",
         "PASS  sends only silence again once told to sleep (W4)",
+        "PASS  says how it listens for the household's wake word once welcomed (W7)",
+        "PASS  makes its voice again with the servers of intent.ice while it rests (R1)",
+        "PASS  gathers its WebRTC candidates with the servers the core gave it last, with its own credentials (R1)",
         "PASS  acknowledges intent.text within 1 s",
         "PASS  reconnects with the same token after the core closes its link (L5)",
         "PASS  pairs with the enrollment code of NESTOR_PAIRING_URI, no code typed (P3, P4)",
