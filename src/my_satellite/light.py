@@ -1,14 +1,14 @@
 """The satellite's body: what it does with the core's intents.
 
 This one is a status light, printed. Replace the prints with your hardware: an LED ring, a screen,
-motors. Every method of `Body` is optional; see the others (`expression`, `beat`, `heartbeat`) in
+motors. Every method of `Body` is optional; see the others (`expression`, `beat`, `acknowledge`, `heartbeat`) in
 the SDK.
 
 Calls come from the network loop and must return at once: keep the state here and drive the
 hardware from a task or thread of your own.
 """
 
-from nestor_satellite import Behavior, Body, Waking
+from nestor_satellite import Behavior, Body, Use
 
 
 class Light(Body):
@@ -26,9 +26,10 @@ class Light(Body):
         # Without a screen, drop `text_display=` in cli.py: the device then only speaks.
         print(f"nestor: {text}", flush=True)
 
-    def waking(self, state: Waking) -> None:
-        # TODO(hardware): show that the microphone goes to Nestor (awake), or that it does not (asleep).
-        print(f"light: {state.value}", flush=True)
+    def engaged(self, uses: frozenset[Use]) -> None:
+        # TODO(hardware): show what occupies the device, all of it each time it changes. `Use.VOICE` while its
+        # microphone goes to Nestor (awake); nothing once it rests.
+        print(f"light: {'awake' if Use.VOICE in uses else 'asleep'}", flush=True)
 
     def connected(self, up: bool) -> None:
         # TODO(hardware): a dim light when the link to the core is down, for instance.

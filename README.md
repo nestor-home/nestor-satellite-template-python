@@ -66,10 +66,10 @@ it: type it in the admin, or `nestor satellites approve <code>` on the server.
 `NESTOR_PAIRING_URI` works instead of `--pairing-uri`; `uv run my-satellite run --help` lists the rest.
 
 Its microphone goes to Nestor only once woken, and Nestor puts it back to sleep once it has
-answered; asleep, it sends silence. Say "hey Jarvis" (`--wake-word` picks another word:
-`okay_nabu`, `hey_mycroft`, `alexa`, or a microWakeWord JSON file), or run it with
-`--enter-to-talk`: an empty line wakes it, another cuts it off. `--null-audio` runs without a sound
-card: it sends silence and hears no word, so only Enter wakes it. With nothing to wake it, it warns
+answered; asleep, it sends silence. Say the household's word, which Nestor gives and the device
+listens for (`--wake-word`, `--wake-variants` and `--wake-sensitivity` apply until Nestor gives it),
+or run it with `--enter-to-talk`: an empty line wakes it, another cuts it off. `--null-audio` runs
+without a sound card: it sends silence and hears no word, so only Enter wakes it. With nothing to wake it, it warns
 at start: its microphone then goes to Nestor only right after a question Nestor asks aloud.
 
 The device tells Nestor its package and version (`my-satellite`, from `pyproject.toml`). With
@@ -85,8 +85,8 @@ Look for `TODO(hardware)`:
 - `src/my_satellite/light.py`: the body. `behavior` (idle, listening, thinking, speaking),
   `identify` and `show` (the assistant's words) print; drive your LEDs, screen or motors there.
   Calls must return at once: keep the state and animate from a task of your own.
-- `src/my_satellite/light.py`, `waking`: show whether the microphone goes to Nestor (awake) or not
-  (asleep).
+- `src/my_satellite/light.py`, `engaged`: show what occupies the device (`Use.VOICE` while its
+  microphone goes to Nestor, a call, a tool running), and rest once nothing does.
 - `src/my_satellite/cli.py`, `parse()` and `audio()`: the wake word, the microphone and the
   speaker (`--input-device`, `--output-device`), from the SDK's `add_audio_arguments` and
   `audio_options`; or write an `AudioSource` / `AudioSink`. A button wakes the device with
@@ -118,7 +118,8 @@ uv run pytest
 `pytest` includes the server's [conformance suite](https://nestorhome.dev/docs/satellites/conformance/),
 run through uvx at the version in `.nestor-version`: it launches `my-satellite run` once per
 scenario, with a humming room for microphone (`tests/room.py`), and checks pairing, refused codes,
-identify, acks, text, audio, silence while asleep and reconnection.
+identify, acks, text, audio, silence while asleep, the household's wake word, the core's ICE servers
+and reconnection.
 `pytest -m "not conformance"` skips it. CI runs both on every pull request. Tests run in random
 order (`pytest-randomly`); `pytest --randomly-seed=<seed>` replays the order a run printed.
 
